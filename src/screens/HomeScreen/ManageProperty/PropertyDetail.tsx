@@ -11,7 +11,6 @@ import {
     Share,
 } from 'react-native';
 import React, { useEffect, useRef, useState, } from 'react';
-
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Wifi from 'react-native-vector-icons/FontAwesome5';
@@ -76,7 +75,6 @@ const PropertyDetail: React.FC<PropertyDetailProps> = () => {
         setPropertyData(response?.response?.data?.property[0])
     }
     const { propertyDetail } = route.params || PropertyData;
-    console.log("inside propertyDetail", JSON.stringify(propertyDetail));
 
     const videoUrl = propertyDetail?.property_videos?.[0] ?? '';
     // console.log("propertyDetail", propertyDetail);
@@ -198,94 +196,39 @@ const PropertyDetail: React.FC<PropertyDetailProps> = () => {
 
     const [inviteLink, setInviteLink] = useState();
 
-    useEffect(() => {
-        appsFlyer.initSdk(
-            {
-                devKey: 'QUdwFKqbAbAXSbUZQVcNFg', // Replace with your AppsFlyer Dev Key
-                isDebug: true,
-                appId: '6740557794', // Replace with your App ID
-                onInstallConversionDataListener: true,
-                onDeepLinkListener: true,
-                timeToWaitForATTUserAuthorization: 10, // for iOS 14.5
-            },
-            result => {
-                // console.log('AppsFlyer SDK initialized:', result);
-                // Set the OneLink template ID
-                appsFlyer.setAppInviteOneLinkID(
-                    '6E3a', // Replace with your OneLink template ID
-                    result => {
-                        // console.log('OneLink template ID set successfully:', result);
-                    },
-                    error => {
-                        console.error('Error setting OneLink template ID:', error);
-                    },
-                );
-            },
-            error => {
-                console.error('Error initializing AppsFlyer SDK:', error);
-            },
+
+  
+
+
+   
+
+
+   
+
+
+     const handleGenerateAndShare = async () => {
+      console.log('Generating and sharing invite link...');
+      try {
+        const inviteLink = await GeneratePostDeepLink(
+          "PropLink",
+          propertyDetail?._id,
+          propertyDetail?.property_name,
+          propertyDetail?.description,
+          propertyDetail?.property_logo
         );
-    }, []);
-
-    const updateLinkInPost = async (propertyDetail: any) => {
-        try {
-            console.log("data-------->", propertyDetail);
-            let postDeepLink = await GeneratePostDeepLink("PropLink", propertyDetail?._id, propertyDetail?.property_name, propertyDetail?.description, propertyDetail?.property_logo);
-            console.log("postDeepLink----->", postDeepLink);
-            // UpdatePostMutate({
-            //     postId: data?._id,
-            //     postLink: postDeepLink
-            // });
-        } catch (error: any) {
-            console.log("Something went wron", JSON.stringify(error));
-        }
-
-    }
-
-
-    useEffect(() => {
-        // Handle deep links
-        const handleDeepLink = (response: any) => {
-            const deepLinkValue = response?.deepLinkValue; // Get the `deepLinkValue`
-            console.log('Deep link value:', deepLinkValue);
-            if (deepLinkValue === 'Intro') {
-                // navigation.navigate('SplashScreen' as never); // Navigate to your MainNavigation screen
-            }
-        };
-        appsFlyer.onDeepLink(handleDeepLink);
-        // Clean up listener
-        return () => appsFlyer.onDeepLink(null);
-    }, []);
-
-    const generateInviteLink = () => {
-        appsFlyer.generateInviteLink(
-            {
-                channel: 'homies4ulandlord', // Specify the channel, e.g., email, social media
-                campaign: 'propertyShare', // Specify your campaign name
-                customerID: 'user123', // Optional: User ID for tracking
-                userParams: {
-                    deep_link_value: 'Intro',
-                    af_force_deeplink: true,
-                },
-            },
-            link => {
-                console.log('Generated Invite Link:', link);
-                setInviteLink; // Save the link to state
-                Share.share({
-                    message: `Check out this app: ${link}`,
-                })
-                    .then(res => {
-                        console.log('Share successful:', res);
-                    })
-                    .catch(err => {
-                        console.error('Error sharing link:', err);
-                    });
-            },
-            error => {
-                console.error('Error generating invite link:', error);
-            },
+        console.log(
+          'Generated Invite Link through the propertry detail screen',
+          inviteLink,
         );
+  
+        await Share.share({
+          message: `This is your refer code:Check out this app: ${inviteLink}`,
+        });
+      } catch (error) {
+        console.error('Error sharing invite link:', error);
+      }
     };
+
 
     return (
         <View style={styles.container}>
@@ -310,7 +253,7 @@ const PropertyDetail: React.FC<PropertyDetailProps> = () => {
                         <Text style={styles.leadTxt}>Property Details</Text>
                     </View>
                     <TouchableOpacity style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center" }}
-                        onPress={updateLinkInPost}
+                        onPress={handleGenerateAndShare}
                     >
                         <Image
                             source={Img.share}

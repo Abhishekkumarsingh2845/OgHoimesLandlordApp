@@ -64,46 +64,63 @@ const AppWithRedux = () => {
     requestUserPermission();
   }, []);
 
-  useEffect(() => {
-    const onDeepLinkCanceller = appsFlyer.onDeepLink((linkData: any) => {
-      if (token && linkData?.deepLinkStatus === 'FOUND' && linkData?.status === 'success') {
-        const { af_sub1: DeepValueID, campaign } = linkData?.data;
-        console.log("DeepLinkData**********", { af_sub1: DeepValueID, campaign });
-        if (campaign === 'propertyShare' && DeepValueID) {
-          navigationRef?.navigate('PropertyNavigator', {
-            screen: 'PropertyDetail',
-            params: {
-              PostID: DeepValueID,
-              postData: undefined,
+ useEffect(() => {
+    // Initialize AppsFlyer SDK
+    appsFlyer.initSdk(
+      {
+        devKey: 'QUdwFKqbAbAXSbUZQVcNFg',
+        isDebug: true,
+        appId: '6740557794',
+        onInstallConversionDataListener: true,
+        onDeepLinkListener: true,
+        timeToWaitForATTUserAuthorization: 10,
+      },
+      () => {
+        appsFlyer.setAppInviteOneLinkID('POkN', () => {});
+      },
+      error => {
+        console.error('❌ Error initializing AppsFlyer SDK:', error);
+      },
+    );
+
+    // Handle deep links
+    const unsubscribe = appsFlyer.onDeepLink(linkData => {
+      const deepLinkStatus = linkData?.deepLinkStatus;
+      const status = linkData?.status;
+      const finalDeepLinkValue = linkData?.data?.deep_link_value;
+
+      console.log('🔗 Full Deep link payload:', linkData);
+      console.log('🔗 deep_link_value:', finalDeepLinkValue);
+      console.log('📡 Status:', deepLinkStatus, '→', status);
+
+      if (
+        finalDeepLinkValue?.startsWith('post/') &&
+        deepLinkStatus === 'FOUND' &&
+        status === 'success'
+      ) {
+        const postId = finalDeepLinkValue.split('/')[1];
+
+        navigationRef.navigate('HomeNavigator', {
+          screen: 'Payment',
+          params: {
+            item: {
+              item: {
+                data: { _id: postId },
+              },
+              toFetch: true,
             },
-          });
-        }
+          },
+        });
       } else {
-        console.log(linkData?.deepLinkStatus, "Error");
+        console.warn('⚠️ Deep link not valid or not handled.');
       }
     });
 
-    try {
-      appsFlyer.setAppInviteOneLinkID('osBA', () => {
-        appsFlyer.initSdk(
-          {
-            devKey: 'QUdwFKqbAbAXSbUZQVcNFg',
-            isDebug: false,
-            appId: 'com.homieslandlordapp',
-            onInstallConversionDataListener: true,
-            onDeepLinkListener: true,
-            timeToWaitForATTUserAuthorization: 10,
-          },
-          result => console.log("AppsFlyer initialized:", result),
-          error => console.error("AppsFlyer init error:", error),
-        );
-      });
-    } catch (error) {
-      console.error("AppsFlyer init failed", error);
-    }
+    return () => {
+      unsubscribe(); // ✅ Cleanup
+    };
+  }, []);
 
-    return () => onDeepLinkCanceller();
-  }, [token]);
 
   return (
     <NavigationContainer ref={navigationRef}>

@@ -94,7 +94,7 @@ const LoginSignup = ({ route }) => {
   };
 
   const hdVerifyOtp = async () => {
-    // console.log('[DEBUG] Starting OTP verification process');
+    console.log('[DEBUG] Starting OTP verification process');
     // let FCMToken;
     // try {
     //   FCMToken = await getFCMTokenWithRetry();
@@ -113,7 +113,7 @@ const LoginSignup = ({ route }) => {
     //     type: 'error',
     //     text1: 'Please enter OTP',
     //   });
-  //   return;
+    // return;
     // }
 
 
@@ -126,7 +126,7 @@ const LoginSignup = ({ route }) => {
       const response = await dispatch(
         userAuthentication({
           phone: phn,
-          deviceToken: "FCMToken", 
+          deviceToken: 'FCMToken', 
           deviceType: Platform.OS === 'android' ? 'android' : 'ios',
         }),
       ).unwrap();

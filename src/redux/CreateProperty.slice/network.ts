@@ -20,18 +20,60 @@ export const createLandlordProperty = async (body: any): Promise<ServiceResponse
     }
 };
 
-//get property list
-export const getLandlordProperty = async (body?: string): Promise<ServiceResponse<userLoginResponseType>> => {
-    // console.log('searchsearch',body);
+// get property list
+// export const getLandlordProperty = async (body?: string): Promise<ServiceResponse<userLoginResponseType>> => {
+//     console.log('searchsearch',body);
+
+//     try {
+//         // Construct the URL with search query parameter if provided
+//         let url = '/getPropertyList';
+//         if (body) {
+//             url = `${url}?search=${encodeURIComponent(body?.search)}`;
+//         }
+
+//         const response = await Endpoint.get(url);
+
+//         return {
+//             status: response.status,
+//             message: response.data.message,
+//             response: response?.data
+//         };
+//     } catch (error) {
+//         console.log(JSON.stringify(error), 'error in getPropertyList');
+//         return catchHandling(error);
+//     }
+// };
+
+interface PropertyRequestParams {
+    search?: string;
+    page?: number;
+}
+
+export const getLandlordProperty = async (
+    params?: PropertyRequestParams
+): Promise<ServiceResponse<userLoginResponseType>> => {
+    console.log('Params for getLandlordProperty:', params);
 
     try {
-        // Construct the URL with search query parameter if provided
         let url = '/getPropertyList';
-        if (body) {
-            url = `${url}?search=${encodeURIComponent(body?.search)}`;
+
+        const queryParams: string[] = [];
+
+        if (params?.search) {
+            queryParams.push(`search=${encodeURIComponent(params.search)}`);
+        }
+
+        if (params?.page) {
+            queryParams.push(`page=${params.page}`);
+        }
+
+        if (queryParams.length > 0) {
+            url += `?${queryParams.join('&')}`;
         }
 
         const response = await Endpoint.get(url);
+        console.log("inside url",url);
+        
 
         return {
             status: response.status,
@@ -43,6 +85,7 @@ export const getLandlordProperty = async (body?: string): Promise<ServiceRespons
         return catchHandling(error);
     }
 };
+
 
 //delete property list
 export const deleteLandlordProperty = async (body: any): Promise<ServiceResponse<userLoginResponseType>> => {

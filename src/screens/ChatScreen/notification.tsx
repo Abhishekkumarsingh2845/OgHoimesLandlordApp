@@ -9,12 +9,33 @@ import BillBoard from '../../components/BillBoard'
 import { useDispatch } from 'react-redux'
 import { notificationList } from '../../redux/static.slice'
 import { AppDispatch } from '../../redux/store'
+import { getMessaging } from '@react-native-firebase/messaging'
 
 const Notification = () => {
     const insets = useSafeAreaInsets();
     const navigation = useNavigation();
     const dispatch = useDispatch<AppDispatch>();
-    const [notification,setNotifications] = useState([]);
+    const [notification, setNotifications] = useState([]);
+    const [read, setRead] = useState(false);
+
+    React.useEffect(() => {
+        const unsubscribe = navigation.addListener('focus', () => {
+            landLordNotificationdetail();
+        });
+
+        return unsubscribe;
+    }, []);
+
+    useEffect(() => {
+        const unsubscribe = getMessaging().onMessage(async remoteMessage => {
+            // console.log('remoteMessage', remoteMessage);
+            // Alert.alert('A new FCM message arrived!', JSON.stringify(remoteMessage));
+            landLordNotificationdetail();
+        });
+
+        return unsubscribe;
+    }, []);
+
 
     useEffect(() => {
         landLordNotificationdetail();
@@ -27,6 +48,15 @@ const Notification = () => {
         // console.log("inside landLordNotificationdetail", JSON.stringify(response?.response?.data[0]?.data));
         setNotifications(response?.response?.data[0]?.data)
     }
+
+
+    useEffect(() => {
+        // console.log("Notification data updated:", notifictaionData);
+
+        // Check if there are any unread notifications
+        const unreadNotificationsCount = notification?.filter(notification => !notification.readStatus)?.length;
+        setRead(unreadNotificationsCount > 0); // Update state if there are unread notifications
+    }, [notification]);
 
     return (
         <View style={styles.container}>
@@ -42,7 +72,7 @@ const Notification = () => {
                         + 40
                 }]}>
                     <TouchableOpacity style={{ marginHorizontal: 15 }}
-                        onPress={() => navigation.navigate('HomeTabNavigator',{screen : 'Home'})}
+                        onPress={() => navigation.navigate('HomeTabNavigator', { screen: 'Home' })}
                     >
                         <Image
                             source={Img.goback}
@@ -54,7 +84,7 @@ const Notification = () => {
                     </View>
                 </View>
             </LinearGradient>
-            <BillBoard notification={notification}/>
+            <BillBoard notification={notification} />
 
 
         </View>

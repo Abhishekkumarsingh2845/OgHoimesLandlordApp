@@ -159,7 +159,8 @@ export const GeneratePostDeepLink = async (channel: string, propertyID: string, 
     const linkSettings: GenerateInviteLinkParams = {
       channel: channel,
       campaign: 'propertyShare',
-      baseDeeplink: 'https://homies4ulandlord.onelink.me/6E3a/trbmvwhk',
+      
+      baseDeeplink: 'https://homies4ulandlord.onelink.me/6E3a',
       userParams: {
         af_sub1: propertyID,
         deep_link_value: `property/${propertyID}`,
@@ -168,12 +169,15 @@ export const GeneratePostDeepLink = async (channel: string, propertyID: string, 
         af_og_image: thumbnail
       }
     };
+    
     return new Promise<string>((resolve, reject) => {
       appsFlyer.generateInviteLink(
         linkSettings,
         (generatedLink) => {
           if (generatedLink) {
-            console.log("generatedLink*****************", generatedLink);
+        
+             console.log('✅ Generated Invite Link:', generatedLink);
+            console.log('🔧 Link settings used ->>>>>', linkSettings);
             resolve(generatedLink);
           } else {
             reject(new Error('Generated link is empty or undefined.'));

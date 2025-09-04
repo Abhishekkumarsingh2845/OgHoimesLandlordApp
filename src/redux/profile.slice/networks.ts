@@ -41,7 +41,7 @@ export const getDashBoardDetailsLandLord = async (
     }
 
     const response = await Endpoint.get(`/getDashBoardDetailsLandLord`, { params });
-    // console.log("response in getDashBoardDetailsLandLord", response?.data);
+    console.log(`/getDashBoardDetailsLandLord`, { params },'inside 44',JSON.stringify(response));
     return {
       status: response.data.success,
       message: response.data.message,

@@ -132,7 +132,7 @@ const PropertyLeaveRequest = ({route}) => {
           <Text style={styles.Daniela}>{viewOneData.userDetails.name}</Text>
         )}
 
-        <Text style={styles.Daniela}>Due Amount : 450/-</Text>
+       
       </View>
 
       <View style={styles.subContent}>
@@ -171,9 +171,9 @@ const PropertyLeaveRequest = ({route}) => {
           marginTop: 30,
           marginBottom: 10,
         }}>
-        <View>
+        {/* <View>
           <Text style={styles.overView}>Monthly Rent</Text>
-        </View>
+        </View> */}
         <View
           style={{
             flexDirection: 'row',
@@ -186,7 +186,7 @@ const PropertyLeaveRequest = ({route}) => {
           </Text>
         </View>
       </View>
-      <TouchableOpacity style={styles.touchableRow}>
+      {/* <TouchableOpacity style={styles.touchableRow}>
         <View>
           <Text style={styles.Due}>Due Amount</Text>
         </View>
@@ -198,7 +198,7 @@ const PropertyLeaveRequest = ({route}) => {
           }}>
           <Text style={[styles.Due, {paddingHorizontal: 4}]}>5000/-</Text>
         </View>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       <View
         style={{

@@ -1,4 +1,4 @@
-import { FlatList, Image, Platform, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Modal, Platform, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Color } from '../../utils/colors';
 import { Img } from '../../utils/ImagePath';
 import LinearGradient from 'react-native-linear-gradient';
@@ -29,16 +29,18 @@ interface Message {
   msgType: 'text' | 'image' | 'video' | 'doc';
   imageUrl: string;
   message: string;
-  roomid: string
+  roomid: string;
+  senderType: string
 }
 
 const socket = io(SOCKET_URL);
 
 const Message = ({ route }: any) => {
   // console.log("inside Message", JSON.stringify(route?.params));
-
+  const flatListRef = useRef<FlatList>(null);
   const grpName = route?.params?.groupName;
   const insets = useSafeAreaInsets();
+
   const navigation = useNavigation();
   const [messages, setMessages] = useState<Message[]>([]);
   const userTemp = useSelector((state: RootState) => state.profile.userProfile);
@@ -53,6 +55,7 @@ const Message = ({ route }: any) => {
   const [image, setImage] = useState<string>('');
   const videoRef = useRef<VideoRef>(null);
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [isPopUpOpen, setIsPopUpOpen] = useState(false);
 
   // Fetch messages
   const getMessages = async () => {
@@ -63,6 +66,7 @@ const Message = ({ route }: any) => {
       })).unwrap();
 
       if (response?.response?.data?.messages) {
+        //  console.error("response messages:", JSON.stringify(response));
         setMessages(response?.response?.data?.messages?.map((msg: any) => ({
           ...msg,
           sentByMe: msg.sender === userId,
@@ -103,6 +107,35 @@ const Message = ({ route }: any) => {
       // socket.emit('leaveRoom', { roomId, userId });
     };
   }, [roomId, userId]);
+
+  useEffect(() => {
+    socket.on("rev-msg", (newMessage: any) => {
+      console.log("Received message:", newMessage);
+
+      // if (newMessage?.roomId === roomId) {
+      const formattedMessage: Message = {
+        ...newMessage,
+        id: Math.random().toString(),
+        msgType: newMessage.msgType || 'text',
+        // imageUrl: newMessage.imageUrl || '',
+        time: new Date().toLocaleTimeString(),
+        timestamp: newMessage.timestamp || new Date().toISOString(),
+        sentByMe: newMessage.sender === userId,
+      };
+
+      setMessages(prevMessages => [...prevMessages, formattedMessage]);
+      setTimeout(() => {
+        flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      }, 100);
+      // }
+    });
+
+    return () => {
+      socket.off("rev-msg");
+    };
+  }, [roomId, userId]);
+
+
 
   // Image handling
   const chooseCamera = () => {
@@ -155,6 +188,7 @@ const Message = ({ route }: any) => {
 
   const closeModal = () => {
     setIsModalVisible(false);
+    setIsPopUpOpen(false);
   };
 
   // Message sending
@@ -190,7 +224,8 @@ const Message = ({ route }: any) => {
       timestamp: new Date().toISOString(),
       msgType: msgType,
       message: messageContent,
-      imageUrl: imageUrl
+      imageUrl: imageUrl,
+      senderType: 'LandLord'
     };
 
     socket.emit('send-msg', {
@@ -207,12 +242,17 @@ const Message = ({ route }: any) => {
     setMessages(prev => [...prev, newMessage]);
     setText('');
     setImage('');
+    setTimeout(() => {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+    }, 100);
   };
+
+  const openModal = () => {
+    setIsPopUpOpen(true);
+  }
 
   // Render message item
   const renderItem = ({ item }: { item: Message }) => {
-    console.log("inside>>>>", JSON.stringify(item));
-
     const timeInIST = new Date(item.timestamp).toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit',
@@ -221,13 +261,18 @@ const Message = ({ route }: any) => {
     });
 
     return (
-      <View style={[styles.messageContainer, item.sentByMe && (!item?.msgType === 'image') ? styles.sentMessage : styles.receivedMessage]}>
+      // <View style={[styles.messageContainer, item.sentByMe && (!item?.msgType === 'image') ? styles.sentMessage : styles.receivedMessage]}>
+      <View style={[
+        styles.messageContainer,
+        item.sentByMe ? styles.sentMessage : styles.receivedMessage
+      ]}>
+
         {item?.msgType === 'text' && (
-          <View style={{ backgroundColor: Color.primary, borderRadius: 4, padding: 5 }}>
+          <TouchableOpacity style={{ backgroundColor: Color.primary, borderRadius: 4, padding: 5 }} onPress={openModal}>
             <Text style={item.sentByMe ? styles.sentText : styles.receivedText}>
               {item?.message}
             </Text>
-          </View>
+          </TouchableOpacity>
 
         )}
 
@@ -248,7 +293,7 @@ const Message = ({ route }: any) => {
           />
         )}
 
-        <View style={[styles.timeContainer, styles.timeRight]}>
+        <View style={[styles.timeContainer, item?.sentByMe ? styles.timeRight : styles.timeLeft]}>
           <Text style={styles.timestamp}>{timeInIST}</Text>
         </View>
         {/* {imagePreview && (
@@ -300,6 +345,7 @@ const Message = ({ route }: any) => {
           keyExtractor={item => item.id}
           style={styles.chatArea}
           contentContainerStyle={{ paddingBottom: 20 }}
+          ref={flatListRef}
         />
 
 
@@ -337,6 +383,33 @@ const Message = ({ route }: any) => {
         chooseCamera={chooseCamera}
         chooseImageFromGallery={chooseImageFromGallery}
       />
+      {isPopUpOpen && <>
+        <View>
+          <Modal
+            animationType="slide"
+            transparent={true}
+            visible={isPopUpOpen}
+            onRequestClose={closeModal}>
+            <View style={styles.centeredView}>
+              <View style={styles.modalView}>
+                <TouchableOpacity onPress={closeModal} style={styles.closeButton}>
+                  <Image source={Img.cancel} style={styles.closeIcon} />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.btn} onPress={chooseCamera}>
+                  <Text style={styles.delete}>Edit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btn, { marginTop: 10, marginBottom: 20 }]} onPress={chooseImageFromGallery}>
+                  <Text style={styles.delete}>Delete for me</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.btn, { marginTop: 10, marginBottom: 20 }]} onPress={chooseImageFromGallery}>
+                  <Text style={styles.delete}>Delete for everyone</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
+        </View>
+      </>}
+
     </>
   );
 };
@@ -376,15 +449,29 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 12,
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
-    marginLeft: "auto"
+    // marginLeft: "auto"
   },
   sentMessage: {
-    alignSelf: "flex-end",
-    backgroundColor: "#FFA500",
+    alignSelf: 'flex-end',
+    // backgroundColor: '#DCF8C5', // green for sent
+    padding: 8,
+    margin: 6,
+    borderRadius: 8,
   },
+  // sentMessage: {
+  //   alignSelf: "flex-end",
+  //   backgroundColor: "#FFA500",
+  // },
+  // receivedMessage: {
+  //   alignSelf: "flex-start",
+  //   backgroundColor: "#F0F0F0",
+  // },
   receivedMessage: {
-    alignSelf: "flex-start",
-    backgroundColor: "#F0F0F0",
+    alignSelf: 'flex-start',
+    // backgroundColor: '#FFFFFF', // white for received
+    padding: 8,
+    margin: 6,
+    borderRadius: 8,
   },
   sentText: {
     color: "#000",
@@ -400,6 +487,9 @@ const styles = StyleSheet.create({
     marginTop: 0
   },
   timeRight: {
+    alignSelf: 'flex-end',
+  },
+  timeLeft: {
     alignSelf: 'flex-end',
   },
   timestamp: {
@@ -463,6 +553,49 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 14,
     fontWeight: 'bold',
+  },
+  centeredView: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalView: {
+    width: "40%",
+    alignSelf: "center",
+    // width: 300,
+    // height: 250,
+    backgroundColor: 'white',
+    borderRadius: 10,
+    padding: 10,
+    // justifyContent: 'center',
+    // alignItems: 'center',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+  },
+  closeIcon: {
+    width: 20,
+    height: 20,
+  },
+  modalText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 20,
+  },
+  btn: {
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    backgroundColor: Color.primary,
+    borderRadius: 6,
+  },
+  delete: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: "center"
   },
 });
 

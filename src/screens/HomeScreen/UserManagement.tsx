@@ -2,6 +2,7 @@ import {
   FlatList,
   Image,
   Platform,
+  RefreshControl,
   StatusBar,
   StyleSheet,
   Text,
@@ -9,17 +10,21 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import React, {useEffect, useState} from 'react';
-import {Color} from '../../utils/colors';
-import {Img} from '../../utils/ImagePath';
+import React, { useEffect, useState } from 'react';
+import { Color } from '../../utils/colors';
+import { Img } from '../../utils/ImagePath';
 import LinearGradient from 'react-native-linear-gradient';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {FontText} from '../../utils/CustomFont';
-import {useNavigation} from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FontText } from '../../utils/CustomFont';
+import { useNavigation } from '@react-navigation/native';
 import PrimaryBtn from '../../components/PrimaryBtn';
 import HomeNavigator from '../../navigations/HomeNavigator';
-import {getPropertyList} from '../../redux/property.slice/networks';
-import {BOTTOM_PADDING_SPACE} from '../../utils/DimensionApi';
+import { getPropertyList } from '../../redux/property.slice/networks';
+import { BOTTOM_PADDING_SPACE } from '../../utils/DimensionApi';
+import { useDispatch, useSelector } from 'react-redux';
+import { AppDispatch, RootState } from '../../redux/store';
+import { landlordProperty, subLandlord } from '../../redux/CreateProperty.slice';
+import { deviceHeight } from '../../utils/utli';
 
 const UserManagement = () => {
   const insets = useSafeAreaInsets();
@@ -28,33 +33,114 @@ const UserManagement = () => {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState(''); // Track search query
   const [filteredData, setFilteredData] = useState([]); // Filtered data based on search
+  const type = useSelector((state: RootState) => state.user.type);
+  const userId = useSelector((state: RootState) => state.user.userId);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [propertyListData, setPropListData] = useState([])
+  const dispatch = useDispatch<AppDispatch>();
+  console.log("inside 9821168498",JSON.stringify(propertyListData));
+  
 
   useEffect(() => {
-    const fetchPropertyList = async () => {
-      try {
-        const response = await getPropertyList(searchQuery);
-        console.log('API Response:', response); // Log the full response
-        if (response?.response) {
-          setLeadRequests(response.response);
-          console.log('getProperty', response.response);
-        } else {
-          setError('Invalid response structure');
-        }
-        setLoading(false);
-      } catch (err) {
-        setError('Failed to fetch lead requests');
-        setLoading(false);
-      }
-    };
+    // const fetchPropertyList = async () => {
+    //   try {
+    //     const response = await getPropertyList(searchQuery);
+    //     console.log('API Response:', response); // Log the full response
+    //     if (response?.response) {
+    //       setLeadRequests(response.response);
+    //       console.log('getProperty', response.response);
+    //     } else {
+    //       setError('Invalid response structure');
+    //     }
+    //     setLoading(false);
+    //   } catch (err) {
+    //     setError('Failed to fetch lead requests');
+    //     setLoading(false);
+    //   }
+    // };
 
-    fetchPropertyList();
+    hdPropertyData();
   }, [searchQuery]);
+
+  const handleLoadMore = () => {
+    if (!isLoadingMore && currentPage < totalPages) {
+      setIsLoadingMore(true);
+      setCurrentPage(prev => prev + 1);
+    }
+  };
+
+  // Pull to refresh handler
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setCurrentPage(1);
+    hdPropertyData(true);
+  };
+
+  const hdPropertyData = async (reset = false) => {
+    try {
+      const page = reset ? 1 : currentPage;
+
+      // Only show main loader if it's the first page or a reset
+      if (page === 1) {
+        setLoading(true);
+      } else {
+        setIsLoadingMore(true);
+      }
+
+      let response;
+
+      // Conditionally dispatch based on type
+      if (type === "LandLord") {
+        response = await dispatch(landlordProperty({
+          search: searchQuery,
+          page: page,
+        })).unwrap();
+      } else {
+        response = await dispatch(subLandlord({
+          subLandLordId: userId,
+          search: searchQuery,
+          page: page,
+        })).unwrap();
+      }
+      const metadata = response?.response?.data[0]?.metadata[0];
+      const newData = response?.response?.data[0]?.data || [];
+      const itemsPerPage = 10;
+      const calculatedTotalPages = Math.ceil(metadata?.total / itemsPerPage);
+      setTotalPages(calculatedTotalPages || 1);
+      if (page === 1) {
+        setPropListData(newData);
+      } else {
+        setPropListData(prev => [...prev, ...newData]);
+      }
+    } catch (error) {
+      console.error("Error fetching property data:", error);
+    } finally {
+      setLoading(false);
+      setIsLoadingMore(false);
+      setRefreshing(false);
+    }
+  }
 
   const handleNavigation = () => {
     navigation.navigate('AddUserScreen');
   };
 
-  const renderItem = ({item}) => {
+  const renderEmptyComp = () => {
+    return (
+      <View style={{ alignSelf: "center", justifyContent: "center", marginTop: deviceHeight * 0.3 }}>
+        <Text style={{
+          fontSize: 14,
+          fontFamily: FontText.light,
+          fontWeight: '400', textAlign: "center"
+        }}>No Property found!</Text>
+      </View>
+    );
+  }
+
+  const renderItem = ({ item }) => {
     const propertyId = item?._id; // Extract propertyId
     const setProfileImg = item?.property_logo;
     console.log('image check1', setProfileImg);
@@ -65,7 +151,7 @@ const UserManagement = () => {
           navigation.navigate('HomeNavigator', {
             screen: 'PropertyUser',
             params: {
-              isFromUserManagement : true,
+              isFromUserManagement: true,
               propertyId: item?._id,
               ownerName: item?.owner_name,
               ownerEmail: item?.owner_email,
@@ -75,15 +161,15 @@ const UserManagement = () => {
             },
           })
         }>
-        <View style={{flexDirection: 'row', paddingHorizontal: 15}}>
+        <View style={{ flexDirection: 'row', paddingHorizontal: 15 }}>
           <View style={styles.imgContainer}>
-            <Image 
-             source={
+            <Image
+              source={
                 setProfileImg
                   ? { uri: setProfileImg }
                   : Img.newProfile
               }
-             style={styles.img} />
+              style={styles.img} />
 
           </View>
           <View style={styles.textContainer}>
@@ -91,24 +177,24 @@ const UserManagement = () => {
               <Text style={styles.name}>{item?.owner_name}</Text>
               {/* <Image source={Img.dot} style={styles.image} /> */}
             </View>
-            
+
             {/* First Row - Phone and Type */}
             <View style={styles.row}>
-              <View style={[styles.rowItem, {width: '45%'}]}>
+              <View style={[styles.rowItem, { width: '45%' }]}>
                 <Image
                   source={Img.type}
-                  style={[styles.callImg, {marginRight: 5}]}
+                  style={[styles.callImg, { marginRight: 5 }]}
                 />
 
                 <Text style={styles.phone}>{item?.property_name}</Text>
               </View>
-              <View style={[styles.rowItem, {width: '52%'}]}>
-              <Image
+              <View style={[styles.rowItem, { width: '52%' }]}>
+                <Image
                   source={Img.location}
-                  style={[styles.location, {marginRight: 5}]}
+                  style={[styles.location, { marginRight: 5 }]}
                 />
                 <Text style={styles.phone}>{item?.address}</Text>
-</View>
+              </View>
             </View>
             {/* Second Row - Phone and Location */}
             <View style={styles.row}>
@@ -117,7 +203,7 @@ const UserManagement = () => {
                   source={Img.call}
                   style={[
                     styles.callImg,
-                    {tintColor: Color.black, marginRight: 5},
+                    { tintColor: Color.black, marginRight: 5 },
                   ]}
                 />
                 <Text style={styles.phone}>{item?.owner_phone}</Text>
@@ -157,9 +243,9 @@ const UserManagement = () => {
             },
           ]}>
           <TouchableOpacity
-            style={{marginHorizontal: 15}}
+            style={{ marginHorizontal: 15 }}
             onPress={() =>
-              navigation.navigate('HomeTabNavigator', {screen: 'Home'})
+              navigation.navigate('HomeTabNavigator', { screen: 'Home' })
             }>
             <Image source={Img.goback} style={styles.menu} />
           </TouchableOpacity>
@@ -169,7 +255,7 @@ const UserManagement = () => {
         </View>
       </LinearGradient>
 
-      <View style={{marginTop: 25}}>
+      <View style={{ marginTop: 25 }}>
         <TextInput
           style={styles.input}
           placeholder="Find Hostel"
@@ -179,13 +265,13 @@ const UserManagement = () => {
         <View style={styles.absView}>
           <Image
             source={Img.search}
-            style={{width: 24, height: 24, resizeMode: 'contain'}}
+            style={{ width: 24, height: 24, resizeMode: 'contain' }}
           />
         </View>
         <View style={styles.filtView}>
           <Image
             source={Img.filter}
-            style={{width: 24, height: 24, resizeMode: 'contain'}}
+            style={{ width: 24, height: 24, resizeMode: 'contain' }}
           />
         </View>
       </View>
@@ -197,11 +283,22 @@ const UserManagement = () => {
           paddingBottom: 40,
         }}
         showsVerticalScrollIndicator={false}
-        style={{marginTop: 10}}
-        data={leadRequests}
+        style={{ marginTop: 10 }}
+        data={propertyListData}
         renderItem={renderItem}
         keyExtractor={item => item._id?.toString()}
-        ItemSeparatorComponent={() => <View style={{paddingVertical: 13}} />}
+        ItemSeparatorComponent={() => <View style={{ paddingVertical: 13 }} />}
+        ListFooterComponent={() => <View style={{ marginBottom: 50 }} />}
+        ListEmptyComponent={renderEmptyComp}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.1}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[Color.primary]}
+          />
+        }
       />
 
       <View

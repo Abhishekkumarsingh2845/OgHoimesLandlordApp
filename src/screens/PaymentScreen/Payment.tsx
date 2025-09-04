@@ -48,7 +48,7 @@ const Payment = () => {
         </View>
       </LinearGradient> */}
       <Header />
-
+{/* 
       <View style={styles.card}>
         <View style={styles.row}>
           <View style={styles.textContainer}>
@@ -63,8 +63,8 @@ const Payment = () => {
             </TouchableOpacity>
           </View>
         </View>
-      </View>
-      <View>
+      </View> */}
+      {/* <View>
         <View style={styles.newCard}>
           <View style={styles.newCardRow}>
             <Image
@@ -77,7 +77,7 @@ const Payment = () => {
             </View>
           </View>
         </View>
-      </View>
+      </View> */}
       <Text style={styles.leadTxt}>Property Listing</Text>
       <Property />
     </View>
@@ -92,10 +92,10 @@ const styles = StyleSheet.create({
   },
   leadTxt: {
     fontFamily: FontText.medium,
-    fontSize: 12,
+    fontSize: 16,
     fontWeight: "500",
     padding: 16,
-    marginTop: 8,
+ 
   },
   header: {
     flexDirection: 'row',

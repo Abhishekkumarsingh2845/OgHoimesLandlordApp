@@ -18,7 +18,7 @@ const ManageProperty = () => {
     const navigation = useNavigation();
     const type = useSelector((state: RootState) => state.user.type);
     const userId = useSelector((state: RootState) => state.user.userId);
-
+    // console.log("useiddd", JSON.stringify(userId));
 
     const dispatch = useDispatch<AppDispatch>();
     const propData = useSelector(
@@ -40,6 +40,7 @@ const ManageProperty = () => {
     const handleNavigation = () => {
         navigation.navigate('PropertyNavigator', {
             screen: 'Createproperty',
+            params: { type: 'new' } 
         });
     }
 

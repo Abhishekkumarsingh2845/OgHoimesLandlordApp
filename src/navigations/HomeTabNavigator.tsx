@@ -79,7 +79,7 @@ const HomeTabNavigator = () => {
             headerMode="none"
         >
             <Tab.Screen name="Home" component={Home} options={{ unmountOnBlur: true }} />
-            {/* <Tab.Screen name="Payment" component={Payment} options={{ unmountOnBlur: true }} /> */}
+            <Tab.Screen name="Payment" component={Payment} options={{ unmountOnBlur: true }} />
             <Tab.Screen name="Complaint" component={Complaint} options={{ unmountOnBlur: true }} />
             <Tab.Screen name="Chat" component={Chat} options={{ unmountOnBlur: true }} />
             <Tab.Screen name="Food" component={Food} options={{ unmountOnBlur: true }} />

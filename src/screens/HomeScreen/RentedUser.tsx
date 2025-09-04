@@ -60,7 +60,7 @@ const data = route.params?.data;
         </View>
         <View>
           <Text style={styles.Daniela}>{data?.userDetails.name || 'Unknown User'}</Text>
-          <Text style={styles.Daniela}>Due Amount : 450/-</Text>
+          {/* <Text style={styles.Daniela}>Due Amountttt : 450/-</Text> */}
         </View>
         <View style={styles.subContent}>
           <View>
@@ -98,9 +98,9 @@ const data = route.params?.data;
               alignItems: 'center',
               marginLeft: 'auto',
             }}>
-            <Text style={[styles.today, {paddingHorizontal: 4}]}>
+            {/* <Text style={[styles.today, {paddingHorizontal: 4}]}>
               Rent - 5000/-
-            </Text>
+            </Text> */}
           </View>
         </View>
         <MonthCard />
